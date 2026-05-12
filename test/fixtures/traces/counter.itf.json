@@ -1,0 +1,22 @@
+{
+  "#meta": {"source": "counter.qnt"},
+  "vars": ["counter"],
+  "states": [
+    {
+      "#meta": {"index": 0},
+      "mbt::actionTaken": "init",
+      "mbt::nondetPicks": {},
+      "counter": 0
+    },
+    {
+      "#meta": {"index": 1},
+      "mbt::actionTaken": "inc",
+      "mbt::nondetPicks": {
+        "amount": {"tag": "Some", "value": 1},
+        "ignored": {"tag": "None"}
+      },
+      "counter": 1
+    }
+  ],
+  "loop": null
+}

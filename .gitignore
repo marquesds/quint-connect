@@ -1,0 +1,16 @@
+/_build/
+/cover/
+/deps/
+/doc/
+/.fetch
+erl_crash.dump
+*.ez
+*.beam
+*.tar
+/config/*.secret.exs
+.claude/
+.cursor/
+.elixir_ls/
+.dexter/
+.handoffs/
+.kaizen/
