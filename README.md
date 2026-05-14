@@ -37,20 +37,32 @@ defmodule CounterDriver do
   @behaviour QuintConnect.Driver
   @behaviour QuintConnect.State
 
-  alias QuintConnect.Step
+  import QuintConnect.Step.Switch
 
   def init(_opts), do: {:ok, %{"counter" => nil}}
-  def step(_state, %Step{action_taken: "init"}), do: {:ok, %{"counter" => 0}}
 
-  def step(state, %Step{action_taken: "inc"} = step) do
-    with {:ok, amount} <- Step.nondet(step, :amount) do
-      {:ok, Map.update!(state, "counter", &(&1 + amount))}
+  def step(state, step) do
+    quint_switch step do
+      init -> {:ok, %{"counter" => 0}}
+      inc(amount) -> {:ok, Map.update!(state, "counter", &(&1 + amount))}
     end
   end
 
   def from_implementation(state), do: {:ok, state}
 end
 ```
+
+For Quint action names that are not valid Elixir identifiers, use string clauses:
+
+```elixir
+quint_switch step do
+  "MoveX", [corner?, coordinate?] -> move_x(corner? || coordinate?)
+  "MoveO", [coordinate] -> move_o(coordinate)
+end
+```
+
+Required picks return `{:error, {:missing_nondet, name}}` when absent. Optional
+picks end in `?` and bind `nil` when absent.
 
 Use the ExUnit DSL to generate Quint traces and replay them:
 
@@ -95,12 +107,21 @@ Common options:
 | `:seed` | Reproduce Quint traces. |
 | `:max_samples` | Number of generated traces. |
 | `:max_steps` | Maximum steps for `quint run`. |
+| `:n_traces` | Number of generated traces when `:max_samples` is absent. |
 | `:main_module` | Quint module passed as `--main`. |
 | `:init_action` | Init action name for `quint run`; defaults to `"init"`. |
 | `:step_action` | Step action name for `quint run`; defaults to `"step"`. |
+| `:backend` | Quint backend for `run` and `test`. |
+| `:n_threads` | Threads for the Quint Rust backend. |
+| `:invariant` | Single invariant expression/name for `quint run`. |
+| `:invariants` | Invariant names for `quint run --invariants`. |
+| `:witnesses` | Witness names for `quint run --witnesses`. |
+| `:hide` | Variable names hidden from terminal output. |
+| `:mbt` | Enables `quint run --mbt`; defaults to `true`. |
 | `:state_path` | Path into model state before comparison. |
 | `:nondet_path` | Path to a custom action record when not using `--mbt`. |
 | `:quint_executable` | CLI executable; defaults to `"quint"`. |
+| `:verbosity` | Quint verbosity; defaults to `0` for subprocess runs. |
 
 Environment variables:
 
@@ -108,6 +129,17 @@ Environment variables:
 | --- | --- |
 | `QUINT_VERBOSE` | Default verbosity passed to Quint. |
 | `QUINT_SEED` | Default seed when no `:seed` option is provided. |
+
+When neither `:seed` nor `QUINT_SEED` is set, `Runner` generates a seed and
+passes it to Quint. Replay failures include `QUINT_SEED=...` reproduction text.
+
+## Examples
+
+The `priv/examples/` directory includes:
+
+- `counter.qnt` — minimal MBT flow.
+- `tictactoe.qnt` — Rust upstream-style game model using optional picks.
+- `two_phase_commit.qnt` — compact protocol model with custom `nondet_path`.
 
 ## Local Development
 

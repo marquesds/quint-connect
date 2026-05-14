@@ -12,10 +12,10 @@ defmodule QuintConnect.Replay do
   def run(driver, %Trace{} = trace, opts \\ []) when is_atom(driver) do
     with {:ok, config} <- config_for(driver, opts),
          {:ok, impl} <- init_driver(driver, opts) do
-      replay_states(driver, trace.states || [], impl, config)
+      driver |> replay_states(trace.states || [], impl, config) |> add_context(opts)
     else
-      {:error, %Error{} = error} -> {:error, error}
-      {:error, reason} -> {:error, error(reason)}
+      {:error, %Error{} = error} -> {:error, context(error, opts)}
+      {:error, reason} -> {:error, error(reason, opts)}
     end
   end
 
@@ -57,19 +57,19 @@ defmodule QuintConnect.Replay do
   defp step_from(state, config, index) do
     case Step.from_state(state, config) do
       {:ok, step} -> {:ok, step}
-      {:error, reason} -> {:error, error(reason, index)}
+      {:error, reason} -> {:error, error(reason, index: index)}
     end
   end
 
   defp reject_anonymous(%Step{action_taken: ""}, index),
-    do: {:error, error(:anonymous_action, index)}
+    do: {:error, error(:anonymous_action, index: index)}
 
   defp reject_anonymous(_step, _index), do: :ok
 
   defp apply_step(driver, impl, step, index) do
     case driver.step(impl, step) do
       {:ok, next} -> {:ok, next}
-      {:error, reason} -> {:error, error(reason, index, step)}
+      {:error, reason} -> {:error, error(reason, index: index, step: step)}
     end
   end
 
@@ -84,7 +84,7 @@ defmodule QuintConnect.Replay do
   defp compare_projected(driver, impl, step, index) do
     case driver.from_implementation(impl) do
       {:ok, state} -> assert_state(state, step, index)
-      {:error, reason} -> {:error, error(reason, index, step)}
+      {:error, reason} -> {:error, error(reason, index: index, step: step)}
     end
   end
 
@@ -92,13 +92,42 @@ defmodule QuintConnect.Replay do
 
   defp assert_state(implementation, step, index) do
     {:error,
-     error(:state_mismatch, index, step, %{implementation: implementation, spec: step.state})}
+     error(:state_mismatch,
+       index: index,
+       step: step,
+       details: mismatch(implementation, step.state)
+     )}
   end
 
   defp finish({:ok, _impl}), do: :ok
   defp finish({:error, %Error{} = error}), do: {:error, error}
 
-  defp error(reason, index \\ nil, step \\ nil, details \\ nil) do
-    %Error{reason: reason, step_index: index, step: step, details: details}
+  defp add_context(:ok, _opts), do: :ok
+  defp add_context({:error, %Error{} = error}, opts), do: {:error, context(error, opts)}
+
+  defp error(reason, opts) do
+    %Error{
+      reason: reason,
+      step_index: opts[:index],
+      step: opts[:step],
+      details: opts[:details]
+    }
+  end
+
+  defp context(%Error{} = error, opts),
+    do: %{error | trace_index: opts[:trace_index], seed: opts[:seed]}
+
+  defp mismatch(implementation, spec) do
+    %{implementation: implementation, spec: spec, diff: mismatch_text(implementation, spec)}
+  end
+
+  defp mismatch_text(implementation, spec) do
+    """
+    state mismatch:
+    --- specification
+    #{inspect(spec, pretty: true)}
+    +++ implementation
+    #{inspect(implementation, pretty: true)}
+    """
   end
 end

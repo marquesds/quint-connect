@@ -39,8 +39,8 @@ defmodule QuintConnect.Case do
   @spec run_quint(:run | :test, keyword(), map()) :: :ok | {:error, term()}
   def run_quint(mode, opts, context \\ %{}) do
     with {:ok, driver} <- fetch_driver(opts),
-         {:ok, traces} <- traces(mode, opts, context) do
-      replay_all(driver, traces, opts)
+         {:ok, replay} <- traces(mode, opts, context) do
+      replay_all(driver, replay.traces, Keyword.put(opts, :seed, replay.seed))
     end
   end
 
@@ -49,7 +49,7 @@ defmodule QuintConnect.Case do
   defp traces(mode, opts, context) do
     case Keyword.get(opts, :trace_paths) do
       nil -> run_quint_cli(mode, opts, context)
-      paths -> read_traces(paths)
+      paths -> traces_from_paths(paths, opts[:seed])
     end
   end
 
@@ -78,10 +78,16 @@ defmodule QuintConnect.Case do
   defp unwrap_config({:error, reason}),
     do: raise(ArgumentError, "invalid Quint config: #{inspect(reason)}")
 
-  defp traces_from_result(%{exit_status: 0, itf_paths: paths}), do: read_traces(paths)
+  defp traces_from_result(%{exit_status: 0, itf_paths: paths, seed: seed}) do
+    traces_from_paths(paths, seed)
+  end
 
   defp traces_from_result(result),
     do: {:error, {:quint_failed, result.exit_status, result.stdout}}
+
+  defp traces_from_paths(paths, seed) do
+    with {:ok, traces} <- read_traces(paths), do: {:ok, %{traces: traces, seed: seed}}
+  end
 
   defp read_traces(paths) do
     paths |> Enum.map(&Trace.from_file/1) |> collect_traces()
@@ -93,11 +99,14 @@ defmodule QuintConnect.Case do
   defp collect_trace({:error, reason}, _acc), do: {:halt, {:error, reason}}
 
   defp replay_all(driver, traces, opts) do
-    traces |> Enum.reverse() |> Enum.reduce_while(:ok, &replay_trace(driver, opts, &1, &2))
+    traces
+    |> Enum.reverse()
+    |> Enum.with_index(1)
+    |> Enum.reduce_while(:ok, &replay_trace(driver, opts, &1, &2))
   end
 
-  defp replay_trace(driver, opts, trace, :ok) do
-    case Replay.run(driver, trace, opts) do
+  defp replay_trace(driver, opts, {trace, index}, :ok) do
+    case Replay.run(driver, trace, Keyword.put(opts, :trace_index, index)) do
       :ok -> {:cont, :ok}
       {:error, reason} -> {:halt, {:error, reason}}
     end

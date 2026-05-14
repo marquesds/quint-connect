@@ -41,6 +41,7 @@ defmodule QuintConnect.QuintCLI do
     |> append_pair("--out-itf", out_itf_path)
     |> append_verbosity(config.verbosity || 0)
     |> append_if_present("--main", config.main_module)
+    |> append_if_present("--backend", config.backend)
   end
 
   defp mode_args(:run, out_itf_path, config) do
@@ -56,6 +57,11 @@ defmodule QuintConnect.QuintCLI do
     |> append_if_present("--max-steps", config.max_steps)
     |> append_if_present("--main", config.main_module)
     |> append_if_present("--backend", config.backend)
+    |> append_if_present("--n-threads", config.n_threads)
+    |> append_if_present("--invariant", config.invariant)
+    |> append_many("--invariants", config.invariants)
+    |> append_many("--witnesses", config.witnesses)
+    |> append_many("--hide", config.hide)
   end
 
   defp maybe_append(acc, _flag, false), do: acc
@@ -63,6 +69,8 @@ defmodule QuintConnect.QuintCLI do
   defp append_if_present(acc, _flag, nil), do: acc
   defp append_if_present(acc, flag, value), do: append_pair(acc, flag, value)
   defp append_pair(acc, flag, value), do: acc ++ [flag, to_string(value)]
+  defp append_many(acc, _flag, []), do: acc
+  defp append_many(acc, flag, values), do: acc ++ [flag | Enum.map(values, &to_string/1)]
 
   defp append_seed(acc, nil), do: acc
   defp append_seed(acc, seed), do: append_pair(acc, "--seed", seed)

@@ -9,6 +9,7 @@ defmodule QuintConnect.Runner do
           trace_dir: String.t(),
           exit_status: non_neg_integer(),
           stdout: String.t(),
+          seed: String.t(),
           itf_paths: [String.t()]
         }
 
@@ -21,16 +22,18 @@ defmodule QuintConnect.Runner do
          {:ok, spec_abs} <- spec_path(spec_path, opts),
          {:ok, trace_dir} <- trace_dir(),
          {:ok, {stdout, exit_status}} <- quint(spec_abs, trace_dir, config, opts) do
-      {:ok, result(trace_dir, stdout, exit_status)}
+      {:ok, result(trace_dir, stdout, exit_status, config.seed)}
     end
   end
 
   defp config(opts) do
-    opts |> Keyword.get(:config, Config.default()) |> config_value()
+    opts |> Keyword.get(:config, Config.default()) |> config_value() |> ensure_seed()
   end
 
   defp config_value(%Config{} = config), do: Config.validate(config)
   defp config_value(opts) when is_list(opts), do: Config.new(opts)
+  defp ensure_seed({:ok, config}), do: {:ok, Config.ensure_seed(config)}
+  defp ensure_seed(error), do: error
 
   defp spec_path(spec_path, opts) do
     cwd = Keyword.get(opts, :cwd, File.cwd!())
@@ -69,11 +72,12 @@ defmodule QuintConnect.Runner do
 
   defp mode(opts), do: Keyword.get(opts, :mode, :run)
 
-  defp result(trace_dir, stdout, exit_status) do
+  defp result(trace_dir, stdout, exit_status, seed) do
     %{
       trace_dir: trace_dir,
       exit_status: exit_status,
       stdout: stdout,
+      seed: seed,
       itf_paths: itf_paths(trace_dir)
     }
   end

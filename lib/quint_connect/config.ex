@@ -11,9 +11,14 @@ defmodule QuintConnect.Config do
     :max_samples,
     :main_module,
     :backend,
+    :n_threads,
+    :invariant,
     :test_name,
     state_path: [],
     nondet_path: [],
+    invariants: [],
+    witnesses: [],
+    hide: [],
     verbosity: nil,
     seed: nil,
     n_traces: 100,
@@ -34,6 +39,11 @@ defmodule QuintConnect.Config do
           max_steps: pos_integer() | nil,
           max_samples: pos_integer() | nil,
           main_module: String.t() | nil,
+          n_threads: pos_integer() | nil,
+          invariant: String.t() | nil,
+          invariants: [String.t()],
+          witnesses: [String.t()],
+          hide: [String.t()],
           test_name: String.t() | nil,
           init_action: String.t(),
           step_action: String.t(),
@@ -74,8 +84,12 @@ defmodule QuintConnect.Config do
   def validate(%__MODULE__{} = config) do
     cond do
       config.n_traces < 1 -> {:error, {:invalid_config, :n_traces}}
+      invalid_positive?(config.n_threads) -> {:error, {:invalid_config, :n_threads}}
       invalid_path?(config.state_path) -> {:error, {:invalid_config, :state_path}}
       invalid_path?(config.nondet_path) -> {:error, {:invalid_config, :nondet_path}}
+      invalid_string_list?(config.invariants) -> {:error, {:invalid_config, :invariants}}
+      invalid_string_list?(config.witnesses) -> {:error, {:invalid_config, :witnesses}}
+      invalid_string_list?(config.hide) -> {:error, {:invalid_config, :hide}}
       true -> {:ok, config}
     end
   end
@@ -85,10 +99,22 @@ defmodule QuintConnect.Config do
   def trace_count(%__MODULE__{} = config, :test), do: config.max_samples || 100
   def trace_count(%__MODULE__{} = config, :run), do: config.max_samples || config.n_traces
 
+  @doc false
+  @spec ensure_seed(t()) :: t()
+  def ensure_seed(%__MODULE__{seed: nil} = config) do
+    %{config | seed: System.get_env("QUINT_SEED") || random_seed()}
+  end
+
+  def ensure_seed(%__MODULE__{} = config), do: config
+
   defp put_opt({key, value}, config) when is_atom(key) do
     if Map.has_key?(config, key), do: Map.put(config, key, value), else: config
   end
 
   defp invalid_path?(path), do: not is_list(path) or Enum.any?(path, &not_binary?/1)
+  defp invalid_string_list?(values), do: not is_list(values) or Enum.any?(values, &not_binary?/1)
+  defp invalid_positive?(nil), do: false
+  defp invalid_positive?(value), do: not is_integer(value) or value < 1
   defp not_binary?(value), do: not is_binary(value)
+  defp random_seed, do: "0x" <> Base.encode16(:crypto.strong_rand_bytes(4), case: :lower)
 end

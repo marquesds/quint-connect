@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- CLI parity for current Quint `run` and `test` flags.
+- Generated/effective seed tracking with replay reproduction messages.
+- `QuintConnect.Step.Switch.quint_switch/2` for action dispatch and nondet binding.
+- Tictactoe and compact two-phase commit Quint examples.
+
+### Changed
+
+- Replay mismatch errors now include trace, step, seed, and pretty state details.
+
 ## [0.1.0] - 2026-05-12
 
 ### Added

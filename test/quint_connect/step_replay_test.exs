@@ -51,9 +51,14 @@ defmodule QuintConnect.StepReplayTest do
   end
 
   test "returns rich mismatch error" do
-    assert {:error, error} = Replay.run(MismatchDriver, trace())
+    assert {:error, error} = Replay.run(MismatchDriver, trace(), seed: "0xabc", trace_index: 2)
     assert error.reason == :state_mismatch
+    assert error.seed == "0xabc"
+    assert error.trace_index == 2
     assert error.step_index == 0
+    assert Exception.message(error) =~ "Reproduce this error with `QUINT_SEED=0xabc`"
+    assert Exception.message(error) =~ "specification"
+    assert Exception.message(error) =~ "implementation"
   end
 
   defp trace do

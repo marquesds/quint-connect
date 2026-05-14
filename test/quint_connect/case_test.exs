@@ -15,6 +15,14 @@ defmodule QuintConnect.CaseTest.Driver do
   def from_implementation(impl), do: {:ok, impl}
 end
 
+defmodule QuintConnect.CaseTest.MismatchDriver do
+  @behaviour QuintConnect.Driver
+  @behaviour QuintConnect.State
+
+  def step(impl, _step), do: {:ok, impl || %{"counter" => -1}}
+  def from_implementation(impl), do: {:ok, impl}
+end
+
 defmodule QuintConnect.CaseTest do
   use QuintConnect.Case, spec: "priv/examples/counter.qnt"
 
@@ -34,4 +42,16 @@ defmodule QuintConnect.CaseTest do
     test: "counterWorks",
     trace_paths: @trace_paths
   )
+
+  test "adds seed and trace index to replay errors" do
+    opts = [
+      driver: QuintConnect.CaseTest.MismatchDriver,
+      trace_paths: @trace_paths,
+      seed: "0xabc"
+    ]
+
+    assert {:error, error} = QuintConnect.Case.run_quint(:run, opts)
+    assert error.seed == "0xabc"
+    assert error.trace_index == 1
+  end
 end

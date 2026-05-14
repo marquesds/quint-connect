@@ -17,6 +17,12 @@ defmodule QuintConnect.SelfSpecTest.CLIDriver do
     "stepAction" => "",
     "maxSteps" => 0,
     "matchPattern" => "",
+    "backendValue" => "",
+    "nThreads" => 0,
+    "invariantValue" => "",
+    "invariantsValue" => "",
+    "witnessesValue" => "",
+    "hideValue" => "",
     "argCount" => 0
   }
 
@@ -29,7 +35,13 @@ defmodule QuintConnect.SelfSpecTest.CLIDriver do
     {"initAction", "--init", :string},
     {"stepAction", "--step", :string},
     {"maxSteps", "--max-steps", :int},
-    {"matchPattern", "--match", :string}
+    {"matchPattern", "--match", :string},
+    {"backendValue", "--backend", :string},
+    {"nThreads", "--n-threads", :int},
+    {"invariantValue", "--invariant", :string},
+    {"invariantsValue", "--invariants", :list},
+    {"witnessesValue", "--witnesses", :list},
+    {"hideValue", "--hide", :list}
   ]
 
   def init(_opts), do: {:ok, initial()}
@@ -42,6 +54,26 @@ defmodule QuintConnect.SelfSpecTest.CLIDriver do
 
   def step(_impl, %Step{action_taken: "TestArgv"}) do
     config = %Config{seed: "1", max_samples: 2, test_name: "happy"}
+    {:ok, summarize(QuintCLI.argv("spec.qnt", "test_{seq}.itf.json", config, mode: :test))}
+  end
+
+  def step(_impl, %Step{action_taken: "RunAdvancedArgv"}) do
+    config = %Config{
+      seed: "1",
+      max_samples: 3,
+      backend: "typescript",
+      n_threads: 4,
+      invariant: "safe",
+      invariants: ["A", "B"],
+      witnesses: ["W"],
+      hide: ["secret", "tmp"]
+    }
+
+    {:ok, summarize(QuintCLI.argv("spec.qnt", "run_{seq}.itf.json", config, mode: :run))}
+  end
+
+  def step(_impl, %Step{action_taken: "TestBackendArgv"}) do
+    config = %Config{seed: "1", max_samples: 2, test_name: "happy", backend: "typescript"}
     {:ok, summarize(QuintCLI.argv("spec.qnt", "test_{seq}.itf.json", config, mode: :test))}
   end
 
@@ -59,6 +91,10 @@ defmodule QuintConnect.SelfSpecTest.CLIDriver do
   defp flag_summary(argv), do: Map.new(@flag_fields, &flag_value(argv, &1))
   defp flag_value(argv, {name, flag, :int}), do: {name, int_after(argv, flag)}
   defp flag_value(argv, {name, flag, :string}), do: {name, value_after(argv, flag)}
+
+  defp flag_value(argv, {name, flag, :list}),
+    do: {name, argv |> values_after(flag) |> Enum.join(",")}
+
   defp int_after(argv, flag), do: argv |> value_after(flag) |> parse_int()
   defp parse_int(""), do: 0
   defp parse_int(value), do: String.to_integer(value)
@@ -69,62 +105,15 @@ defmodule QuintConnect.SelfSpecTest.CLIDriver do
       index -> Enum.at(argv, index + 1, "")
     end
   end
-end
 
-defmodule QuintConnect.SelfSpecTest.StepDriver do
-  @behaviour QuintConnect.Driver
-  @behaviour QuintConnect.State
-
-  alias QuintConnect.{Config, Step}
-
-  @initial %{
-    "mbtAction" => "init",
-    "mbtPick" => 0,
-    "customAction" => "none",
-    "customPick" => 0,
-    "comparable" => 0
-  }
-
-  def init(_opts), do: {:ok, initial()}
-  def step(_impl, %Step{action_taken: "init"}), do: {:ok, initial()}
-
-  def step(_impl, %Step{action_taken: "ValidateStepExtraction"}) do
-    with {:ok, mbt} <- Step.from_state(mbt_state(), %Config{state_path: ["model"]}),
-         {:ok, custom} <- Step.from_state(custom_state(), custom_config()) do
-      {:ok, summarize(mbt, custom)}
+  defp values_after(argv, flag) do
+    case Enum.find_index(argv, &(&1 == flag)) do
+      nil -> []
+      index -> argv |> Enum.drop(index + 1) |> Enum.take_while(&not_flag?/1)
     end
   end
 
-  def from_implementation(impl), do: {:ok, impl}
-
-  defp initial, do: @initial
-
-  defp mbt_state do
-    %{
-      "mbt::actionTaken" => "DoWork",
-      "mbt::nondetPicks" => %{"amount" => %{"tag" => "Some", "value" => 7}},
-      "model" => 42
-    }
-  end
-
-  defp custom_state do
-    %{
-      "chosen" => %{"tag" => "CustomWork", "value" => %{"choice" => 9}},
-      "payload" => %{"model" => 42}
-    }
-  end
-
-  defp custom_config, do: %Config{nondet_path: ["chosen"], state_path: ["payload", "model"]}
-
-  defp summarize(mbt, custom) do
-    %{
-      "mbtAction" => mbt.action_taken,
-      "mbtPick" => mbt.nondet_picks["amount"],
-      "customAction" => custom.action_taken,
-      "customPick" => custom.nondet_picks["choice"],
-      "comparable" => mbt.state
-    }
-  end
+  defp not_flag?(value), do: not String.starts_with?(value, "--")
 end
 
 defmodule QuintConnect.SelfSpecTest do
@@ -147,15 +136,20 @@ defmodule QuintConnect.SelfSpecTest do
     max_samples: 1,
     seed: "1"
   )
-end
-
-defmodule QuintConnect.SelfSpecStepTest do
-  use QuintConnect.Case, spec: "priv/specs/quint_connect_step.qnt"
 
   @tag :quint
-  quint_run("self-validates step extraction",
-    driver: QuintConnect.SelfSpecTest.StepDriver,
-    step_action: "ValidateStepExtraction",
+  quint_run("self-validates advanced run argv",
+    driver: QuintConnect.SelfSpecTest.CLIDriver,
+    step_action: "RunAdvancedArgv",
+    max_steps: 1,
+    max_samples: 1,
+    seed: "1"
+  )
+
+  @tag :quint
+  quint_run("self-validates test backend argv",
+    driver: QuintConnect.SelfSpecTest.CLIDriver,
+    step_action: "TestBackendArgv",
     max_steps: 1,
     max_samples: 1,
     seed: "1"

@@ -11,6 +11,12 @@ module quint_connect_cli {
   var stepAction: str
   var maxSteps: int
   var matchPattern: str
+  var backendValue: str
+  var nThreads: int
+  var invariantValue: str
+  var invariantsValue: str
+  var witnessesValue: str
+  var hideValue: str
   var argCount: int
 
   action init = all {
@@ -26,6 +32,12 @@ module quint_connect_cli {
     stepAction' = "",
     maxSteps' = 0,
     matchPattern' = "",
+    backendValue' = "",
+    nThreads' = 0,
+    invariantValue' = "",
+    invariantsValue' = "",
+    witnessesValue' = "",
+    hideValue' = "",
     argCount' = 0,
   }
 
@@ -42,6 +54,12 @@ module quint_connect_cli {
     stepAction' = "step",
     maxSteps' = 7,
     matchPattern' = "",
+    backendValue' = "",
+    nThreads' = 0,
+    invariantValue' = "",
+    invariantsValue' = "",
+    witnessesValue' = "",
+    hideValue' = "",
     argCount' = 19,
   }
 
@@ -58,6 +76,56 @@ module quint_connect_cli {
     stepAction' = "",
     maxSteps' = 0,
     matchPattern' = "^happy$",
+    backendValue' = "",
+    nThreads' = 0,
+    invariantValue' = "",
+    invariantsValue' = "",
+    witnessesValue' = "",
+    hideValue' = "",
     argCount' = 12,
+  }
+
+  action RunAdvancedArgv = all {
+    command' = "run",
+    specPath' = "spec.qnt",
+    seedValue' = "1",
+    maxSamples' = 3,
+    nTraces' = 3,
+    outItf' = "run_{seq}.itf.json",
+    hasMbt' = true,
+    verbosity' = "0",
+    initAction' = "init",
+    stepAction' = "step",
+    maxSteps' = 0,
+    matchPattern' = "",
+    backendValue' = "typescript",
+    nThreads' = 4,
+    invariantValue' = "safe",
+    invariantsValue' = "A,B",
+    witnessesValue' = "W",
+    hideValue' = "secret,tmp",
+    argCount' = 31,
+  }
+
+  action TestBackendArgv = all {
+    command' = "test",
+    specPath' = "spec.qnt",
+    seedValue' = "1",
+    maxSamples' = 2,
+    nTraces' = 0,
+    outItf' = "test_{seq}.itf.json",
+    hasMbt' = false,
+    verbosity' = "0",
+    initAction' = "",
+    stepAction' = "",
+    maxSteps' = 0,
+    matchPattern' = "^happy$",
+    backendValue' = "typescript",
+    nThreads' = 0,
+    invariantValue' = "",
+    invariantsValue' = "",
+    witnessesValue' = "",
+    hideValue' = "",
+    argCount' = 14,
   }
 }
