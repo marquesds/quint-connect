@@ -11,7 +11,7 @@ Add `quint_connect` to `mix.exs`:
 ```elixir
 def deps do
   [
-    {:quint_connect, "~> 0.1.0", only: :test}
+    {:quint_connect, "~> 0.2.0", only: :test}
   ]
 end
 ```
