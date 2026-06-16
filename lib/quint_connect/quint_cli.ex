@@ -1,18 +1,19 @@
 defmodule QuintConnect.QuintCLI do
   @moduledoc """
-  Builds `quint run` / `quint test` argument lists and environment for `System.cmd/3`.
+  Builds `quint run`, `quint test`, and `quint verify` argument lists and
+  environment for `System.cmd/3`.
   """
 
   alias QuintConnect.Config
 
-  @type mode :: :run | :test
+  @type mode :: :run | :test | :verify
 
   @doc """
   argv for `System.cmd(executable, argv, opts)` — **does not** include the executable name.
 
-  `out_itf` should include `{seq}` so Quint can emit multiple traces.
+  `out_itf` should include `{seq}` for trace-producing modes.
   """
-  @spec argv(String.t(), String.t(), Config.t(), keyword()) :: [String.t()]
+  @spec argv(String.t(), String.t() | nil, Config.t(), keyword()) :: [String.t()]
   def argv(spec_path, out_itf_path, %Config{} = config, opts \\ []) do
     mode = Keyword.get(opts, :mode, :run)
     base_args(mode, spec_path) ++ mode_args(mode, out_itf_path, config)
@@ -32,6 +33,7 @@ defmodule QuintConnect.QuintCLI do
 
   defp base_args(:test, spec_path), do: ["test", spec_path]
   defp base_args(:run, spec_path), do: ["run", spec_path]
+  defp base_args(:verify, spec_path), do: ["verify", spec_path]
 
   defp mode_args(:test, out_itf_path, config) do
     []
@@ -64,6 +66,25 @@ defmodule QuintConnect.QuintCLI do
     |> append_many("--hide", config.hide)
   end
 
+  defp mode_args(:verify, _out_itf_path, config) do
+    []
+    |> append_verbosity(config.verbosity || 0)
+    |> append_if_present("--init", config.init_action)
+    |> append_if_present("--step", config.step_action)
+    |> append_if_present("--max-steps", config.max_steps)
+    |> append_if_present("--main", config.main_module)
+    |> append_if_present("--backend", config.backend)
+    |> append_if_present("--invariant", config.invariant)
+    |> append_if_present("--temporal", config.temporal)
+    |> append_many("--invariants", config.invariants)
+    |> append_if_present("--inductive-invariant", config.inductive_invariant)
+    |> maybe_append("--random-transitions", config.random_transitions)
+    |> append_if_present("--apalache-config", config.apalache_config)
+    |> append_if_present("--apalache-version", config.apalache_version)
+    |> append_if_present("--server-endpoint", config.server_endpoint)
+    |> append_if_present("--tlc-config", config.tlc_config)
+  end
+
   defp maybe_append(acc, _flag, false), do: acc
   defp maybe_append(acc, flag, true), do: acc ++ [flag]
   defp append_if_present(acc, _flag, nil), do: acc
@@ -75,7 +96,6 @@ defmodule QuintConnect.QuintCLI do
   defp append_seed(acc, nil), do: acc
   defp append_seed(acc, seed), do: append_pair(acc, "--seed", seed)
 
-  defp append_verbosity(acc, nil), do: acc
   defp append_verbosity(acc, v) when is_integer(v), do: append_pair(acc, "--verbosity", v)
 
   defp append_verbosity(acc, v) when is_binary(v) do

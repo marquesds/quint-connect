@@ -88,6 +88,14 @@ quint_test "counter property",
   seed: "1"
 ```
 
+For formal verification:
+
+```elixir
+quint_verify "counter invariant",
+  invariant: "counter >= 0",
+  max_steps: 10
+```
+
 ## Driver Contract
 
 The driver `init` callback creates the implementation state. `step/2` receives a `QuintConnect.Step` with:
@@ -111,10 +119,12 @@ Common options:
 | `:main_module` | Quint module passed as `--main`. |
 | `:init_action` | Init action name for `quint run`; defaults to `"init"`. |
 | `:step_action` | Step action name for `quint run`; defaults to `"step"`. |
-| `:backend` | Quint backend for `run` and `test`. |
+| `:backend` | Quint backend for `run`, `test`, and `verify`. |
 | `:n_threads` | Threads for the Quint Rust backend. |
-| `:invariant` | Single invariant expression/name for `quint run`. |
-| `:invariants` | Invariant names for `quint run --invariants`. |
+| `:invariant` | Single invariant expression/name for `quint run` or `verify`. |
+| `:invariants` | Invariant names for `quint run --invariants` or `verify --invariants`. |
+| `:temporal`, `:inductive_invariant` | Temporal and inductive properties for `quint verify`. |
+| `:random_transitions`, `:apalache_config`, `:tlc_config`, `:apalache_version`, `:server_endpoint` | Advanced `quint verify` options. |
 | `:witnesses` | Witness names for `quint run --witnesses`. |
 | `:hide` | Variable names hidden from terminal output. |
 | `:mbt` | Enables `quint run --mbt`; defaults to `true`. |

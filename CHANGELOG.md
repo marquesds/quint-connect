@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `quint_verify` ExUnit DSL for `quint verify` invariant and temporal checks.
+- CLI/config support for current Quint `verify` flags.
+
+### Changed
+
+- Updated Hex patch dependencies.
+
 ## [0.2.0] - 2026-05-14
 
 ### Added

@@ -1,6 +1,6 @@
 defmodule QuintConnect.Case do
   @moduledoc """
-  ExUnit DSL for replaying Quint traces against Elixir drivers.
+  ExUnit DSL for replaying Quint traces and running Quint verification.
   """
 
   alias QuintConnect.{Config, ITF.Trace, Replay, Runner}
@@ -10,7 +10,7 @@ defmodule QuintConnect.Case do
 
     quote do
       use ExUnit.Case, async: false
-      import QuintConnect.Case, only: [quint_run: 2, quint_test: 2]
+      import QuintConnect.Case, only: [quint_run: 2, quint_test: 2, quint_verify: 2]
       @quint_connect_spec unquote(spec)
       def quint_connect_spec, do: @quint_connect_spec
     end
@@ -35,14 +35,46 @@ defmodule QuintConnect.Case do
     end
   end
 
+  defmacro quint_verify(name, opts) do
+    quote do
+      test unquote(name), context do
+        opts = Keyword.put_new(unquote(opts), :spec, @quint_connect_spec)
+        assert :ok = QuintConnect.Case.run_quint(:verify, opts, context)
+      end
+    end
+  end
+
   @doc false
-  @spec run_quint(:run | :test, keyword(), map()) :: :ok | {:error, term()}
-  def run_quint(mode, opts, context \\ %{}) do
+  @spec run_quint(:run | :test | :verify, keyword(), map()) :: :ok | {:error, term()}
+  def run_quint(mode, opts, context \\ %{})
+
+  def run_quint(:verify, opts, context) do
+    opts[:spec]
+    |> Runner.run(verify_runner_opts(opts, context))
+    |> verify_result()
+  end
+
+  def run_quint(mode, opts, context) do
     with {:ok, driver} <- fetch_driver(opts),
          {:ok, replay} <- traces(mode, opts, context) do
       replay_all(driver, replay.traces, Keyword.put(opts, :seed, replay.seed))
     end
   end
+
+  defp verify_runner_opts(opts, context) do
+    [
+      mode: :verify,
+      config: config(:verify, opts),
+      cwd: Keyword.get(opts, :cwd, context[:cwd] || File.cwd!())
+    ]
+  end
+
+  defp verify_result({:ok, %{exit_status: 0}}), do: :ok
+
+  defp verify_result({:ok, result}),
+    do: {:error, {:quint_failed, result.exit_status, result.stdout}}
+
+  defp verify_result({:error, reason}), do: {:error, reason}
 
   defp fetch_driver(opts), do: opts |> Keyword.fetch(:driver) |> map_fetch_error(:missing_driver)
 
@@ -68,10 +100,24 @@ defmodule QuintConnect.Case do
     ]
   end
 
-  defp config(:test, opts), do: opts |> put_test_name() |> Config.new() |> unwrap_config()
-  defp config(:run, opts), do: opts |> Config.new() |> unwrap_config()
+  defp config(:test, opts), do: opts |> put_test_name() |> config_from_opts()
+  defp config(_mode, opts), do: config_from_opts(opts)
 
   defp put_test_name(opts), do: Keyword.put_new(opts, :test_name, Keyword.get(opts, :test))
+
+  defp config_from_opts(opts) do
+    opts |> Keyword.pop(:config) |> config_with_overrides()
+  end
+
+  defp config_with_overrides({nil, opts}), do: opts |> Config.new() |> unwrap_config()
+
+  defp config_with_overrides({%Config{} = config, opts}) do
+    config |> Config.merge(opts) |> Config.validate() |> unwrap_config()
+  end
+
+  defp config_with_overrides({base_opts, opts}) when is_list(base_opts) do
+    base_opts |> Keyword.merge(opts) |> Config.new() |> unwrap_config()
+  end
 
   defp unwrap_config({:ok, config}), do: config
 

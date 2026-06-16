@@ -43,6 +43,18 @@ defmodule QuintConnect.CaseTest do
     trace_paths: @trace_paths
   )
 
+  quint_verify("runs verify through DSL",
+    config: %QuintConnect.Config{quint_executable: "/usr/bin/true"}
+  )
+
+  @tag :quint
+  quint_verify("verifies counter invariant",
+    invariant: "counter >= 0",
+    max_steps: 1,
+    server_endpoint: "localhost:18823",
+    verbosity: 0
+  )
+
   test "adds seed and trace index to replay errors" do
     opts = [
       driver: QuintConnect.CaseTest.MismatchDriver,

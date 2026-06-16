@@ -1,6 +1,6 @@
 defmodule QuintConnect.Config do
   @moduledoc """
-  Options for Quint subprocess invocation and replay.
+  Options for Quint subprocess invocation, replay, and verification.
 
   `state_path` narrows the comparable state. `nondet_path` points at a sum-type
   action record when a spec does not use Quint's built-in MBT metadata.
@@ -13,6 +13,12 @@ defmodule QuintConnect.Config do
     :backend,
     :n_threads,
     :invariant,
+    :temporal,
+    :inductive_invariant,
+    :apalache_config,
+    :tlc_config,
+    :apalache_version,
+    :server_endpoint,
     :test_name,
     state_path: [],
     nondet_path: [],
@@ -24,6 +30,7 @@ defmodule QuintConnect.Config do
     n_traces: 100,
     init_action: "init",
     step_action: "step",
+    random_transitions: false,
     mbt: true,
     quint_executable: "quint"
   ]
@@ -41,6 +48,12 @@ defmodule QuintConnect.Config do
           main_module: String.t() | nil,
           n_threads: pos_integer() | nil,
           invariant: String.t() | nil,
+          temporal: String.t() | nil,
+          inductive_invariant: String.t() | nil,
+          apalache_config: String.t() | nil,
+          tlc_config: String.t() | nil,
+          apalache_version: String.t() | nil,
+          server_endpoint: String.t() | nil,
           invariants: [String.t()],
           witnesses: [String.t()],
           hide: [String.t()],
@@ -48,6 +61,7 @@ defmodule QuintConnect.Config do
           init_action: String.t(),
           step_action: String.t(),
           backend: String.t() | nil,
+          random_transitions: boolean(),
           mbt: boolean(),
           quint_executable: String.t()
         }
