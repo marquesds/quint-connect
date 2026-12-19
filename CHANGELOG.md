@@ -6,10 +6,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-19
+
+### Added
+
+- Quint `run` flags: `--observation`, `--no-invariant`.
+- Quint `verify` flags for observations, Veil (`--backend veil`), `--state-constraints`, `--proofs`, `--trust-smt`, `--synthesize-invariant`, `--symbolic`, and `--out-itf`.
+- Veil setup helpers: `QuintConnect.Veil.status/1`, `QuintConnect.Veil.install/1`.
+- Optional verify trace replay when a `driver:` is given and ITF includes MBT metadata.
+- `QuintConnect.QuintCLI.Capabilities` for feature detection from `quint <mode> --help`.
+- Self-hosted Quint specs for verify argv, config validation, and verify replay.
+
+### Changed
+
+- `quint_verify` requests `--out-itf` when a driver replays counterexample or observation traces.
+
+### Deprecated
+
+- Documented Quint `--witnesses` as deprecated in favor of observation definitions.
+
+## [0.3.0] - 2026-12-19
+
 ### Added
 
 - `quint_verify` ExUnit DSL for `quint verify` invariant and temporal checks.
-- CLI/config support for current Quint `verify` flags.
+- CLI/config support for Quint `verify` flags available in 0.32.
 
 ### Changed
 

@@ -1,6 +1,6 @@
 # Quint Connect for Elixir
 
-`quint_connect` brings model-based testing with [Quint](https://quint-lang.org/) to Elixir projects. It generates ITF traces with the Quint CLI, decodes each trace, and replays the actions against an Elixir driver that wraps your implementation.
+`quint_connect` brings model-based testing with [Quint](https://quint.sh/) to Elixir projects. It generates ITF traces with the Quint CLI, decodes each trace, and replays the actions against an Elixir driver that wraps your implementation.
 
 This package is an Elixir sibling of the Rust [`quint-connect`](https://github.com/quint-co/quint-connect) crate. It keeps the same Apache-2.0 license and ports the core workflow into idiomatic ExUnit.
 
@@ -11,7 +11,7 @@ Add `quint_connect` to `mix.exs`:
 ```elixir
 def deps do
   [
-    {:quint_connect, "~> 0.3.0", only: :test}
+    {:quint_connect, "~> 0.4.0", only: :test}
   ]
 end
 ```
@@ -26,7 +26,9 @@ Requirements:
 
 - Elixir 1.19+
 - Erlang/OTP 28+
-- Quint available on `PATH` when running generated traces
+- Quint CLI on `PATH` (same contract as the [Rust quint-connect](https://github.com/quint-co/quint-connect); no pinned Quint version). Use a current `@informalsystems/quint` for observation and Veil flags (0.34+).
+
+From Quint 0.34 onward, `quint run` and `quint verify` check every `invariant` definition in the main module when you do not pass `--invariant`, `--invariants`, or `--no-invariant`.
 
 ## Quick Start
 
@@ -96,6 +98,24 @@ quint_verify "counter invariant",
   max_steps: 10
 ```
 
+Replay a Veil counterexample or observation trace against your driver (when the CLI wrote MBT metadata):
+
+```elixir
+quint_verify "replay veil counterexample",
+  driver: CounterDriver,
+  backend: "veil",
+  mbt: true,
+  invariant: "belowThree",
+  write_itf: true
+```
+
+Prepare Veil before first use:
+
+```elixir
+{:ok, _} = QuintConnect.Veil.install()
+{:ok, _} = QuintConnect.Veil.status()
+```
+
 ## Driver Contract
 
 The driver `init` callback creates the implementation state. `step/2` receives a `QuintConnect.Step` with:
@@ -125,9 +145,15 @@ Common options:
 | `:invariants` | Invariant names for `quint run --invariants` or `verify --invariants`. |
 | `:temporal`, `:inductive_invariant` | Temporal and inductive properties for `quint verify`. |
 | `:random_transitions`, `:apalache_config`, `:tlc_config`, `:apalache_version`, `:server_endpoint` | Advanced `quint verify` options. |
-| `:witnesses` | Witness names for `quint run --witnesses`. |
+| `:observations` | Observation names/expressions for `quint run` or `quint verify --observation`. |
+| `:no_invariant` | Skips declared invariants (`quint run` / `quint verify`). |
+| `:search_observations` | Search observation definitions after invariants hold (`quint verify`). |
+| `:state_constraints` | Veil state constraint definition names. |
+| `:proofs`, `:trust_smt`, `:synthesize_invariant`, `:symbolic` | Veil verification modes (`quint verify --backend veil`). |
+| `:witnesses` | Deprecated Quint `run --witnesses`; prefer observation definitions. |
 | `:hide` | Variable names hidden from terminal output. |
-| `:mbt` | Enables `quint run --mbt`; defaults to `true`. |
+| `:mbt` | Enables `quint run --mbt` (default `true`). On `verify`, only emitted with `backend: "veil"`. |
+| `:write_itf` | Force `quint verify --out-itf` (defaults to `true` when `quint_verify` passes a `driver`). |
 | `:state_path` | Path into model state before comparison. |
 | `:nondet_path` | Path to a custom action record when not using `--mbt`. |
 | `:quint_executable` | CLI executable; defaults to `"quint"`. |
@@ -139,6 +165,7 @@ Environment variables:
 | --- | --- |
 | `QUINT_VERBOSE` | Default verbosity passed to Quint. |
 | `QUINT_SEED` | Default seed when no `:seed` option is provided. |
+| `QUINT_VEIL_CHECKERS` | Veil compiled checker cache size (`quint verify --backend veil`). |
 
 When neither `:seed` nor `QUINT_SEED` is set, `Runner` generates a seed and
 passes it to Quint. Replay failures include `QUINT_SEED=...` reproduction text.
@@ -148,6 +175,7 @@ passes it to Quint. Replay failures include `QUINT_SEED=...` reproduction text.
 The `priv/examples/` directory includes:
 
 - `counter.qnt` — minimal MBT flow.
+- `counter_props.qnt` — counter with named properties (`nonNegative`, `reachedTwo`) for `--invariant` / `--observation`.
 - `tictactoe.qnt` — Rust upstream-style game model using optional picks.
 - `two_phase_commit.qnt` — compact protocol model with custom `nondet_path`.
 

@@ -54,6 +54,31 @@ defmodule QuintConnect.VerifyTest do
                "tlc.json"
              ]
     end
+
+    test "builds veil verify argv with observations and out-itf" do
+      config = %Config{
+        backend: "veil",
+        invariant: "safe",
+        observations: ["seen"],
+        state_constraints: ["StateOK"],
+        mbt: true
+      }
+
+      argv = QuintCLI.argv("spec.qnt", "verify.itf.json", config, mode: :verify)
+
+      assert "--backend" in argv
+      assert Enum.at(argv, Enum.find_index(argv, &(&1 == "--backend")) + 1) == "veil"
+      assert ["--observation", "seen"] |> Enum.all?(&(&1 in argv))
+      assert ["--state-constraints", "StateOK"] |> Enum.all?(&(&1 in argv))
+      assert ["--out-itf", "verify.itf.json"] |> Enum.all?(&(&1 in argv))
+      assert "--mbt" in argv
+    end
+
+    test "omits verify mbt for non-veil backends" do
+      config = %Config{backend: "apalache", mbt: true, invariant: "safe"}
+      argv = QuintCLI.argv("spec.qnt", nil, config, mode: :verify)
+      refute "--mbt" in argv
+    end
   end
 
   describe "QuintConnect.Case.run_quint/3" do
@@ -79,6 +104,26 @@ defmodule QuintConnect.VerifyTest do
       assert {:error, {:quint_failed, 1, output}} = QuintConnect.Case.run_quint(:verify, opts)
       assert output =~ "--invariant safe"
     end
+
+    test "writes out-itf when verify runs with a driver" do
+      config = %Config{quint_executable: fake_quint!(1)}
+
+      opts = [
+        spec: "priv/examples/counter.qnt",
+        config: config,
+        driver: QuintConnect.VerifyTest.NoopDriver
+      ]
+
+      assert {:error, {:quint_failed, 1, output}} = QuintConnect.Case.run_quint(:verify, opts)
+      assert output =~ "--out-itf"
+    end
+  end
+
+  defmodule NoopDriver do
+    @behaviour QuintConnect.Driver
+
+    def init(_opts), do: {:ok, nil}
+    def step(_state, _step), do: {:ok, nil}
   end
 
   defp fake_quint!(status) do
@@ -91,6 +136,15 @@ defmodule QuintConnect.VerifyTest do
   defp fake_quint_script(status) do
     """
     #!/bin/sh
+    prev=""
+    out=""
+    for arg in "$@"; do
+      if [ "$prev" = "--out-itf" ]; then out="$arg"; fi
+      prev="$arg"
+    done
+    if [ -n "$out" ]; then
+      printf '%s' '{"vars":["mbt::actionTaken"],"states":[{"mbt::actionTaken":"init"}]}' > "$out"
+    fi
     printf 'fake verify %s\\n' "$*"
     exit #{status}
     """

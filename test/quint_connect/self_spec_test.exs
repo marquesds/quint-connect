@@ -23,6 +23,8 @@ defmodule QuintConnect.SelfSpecTest.CLIDriver do
     "invariantsValue" => "",
     "witnessesValue" => "",
     "hideValue" => "",
+    "hasNoInvariant" => false,
+    "observationValue" => "",
     "argCount" => 0
   }
 
@@ -77,6 +79,17 @@ defmodule QuintConnect.SelfSpecTest.CLIDriver do
     {:ok, summarize(QuintCLI.argv("spec.qnt", "test_{seq}.itf.json", config, mode: :test))}
   end
 
+  def step(_impl, %Step{action_taken: "RunObservationArgv"}) do
+    config = %Config{
+      seed: "1",
+      max_samples: 2,
+      no_invariant: true,
+      observations: ["aliceRich"]
+    }
+
+    {:ok, summarize(QuintCLI.argv("spec.qnt", "run_{seq}.itf.json", config, mode: :run))}
+  end
+
   def from_implementation(impl), do: {:ok, impl}
 
   defp initial, do: @initial
@@ -85,6 +98,8 @@ defmodule QuintConnect.SelfSpecTest.CLIDriver do
     %{"command" => Enum.at(argv, 0), "specPath" => Enum.at(argv, 1)}
     |> Map.merge(flag_summary(argv))
     |> Map.put("hasMbt", "--mbt" in argv)
+    |> Map.put("hasNoInvariant", "--no-invariant" in argv)
+    |> Map.put("observationValue", value_after(argv, "--observation"))
     |> Map.put("argCount", length(argv))
   end
 
@@ -150,6 +165,15 @@ defmodule QuintConnect.SelfSpecTest do
   quint_run("self-validates test backend argv",
     driver: QuintConnect.SelfSpecTest.CLIDriver,
     step_action: "TestBackendArgv",
+    max_steps: 1,
+    max_samples: 1,
+    seed: "1"
+  )
+
+  @tag :quint
+  quint_run("self-validates observation argv",
+    driver: QuintConnect.SelfSpecTest.CLIDriver,
+    step_action: "RunObservationArgv",
     max_steps: 1,
     max_samples: 1,
     seed: "1"

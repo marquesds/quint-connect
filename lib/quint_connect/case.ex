@@ -49,9 +49,12 @@ defmodule QuintConnect.Case do
   def run_quint(mode, opts, context \\ %{})
 
   def run_quint(:verify, opts, context) do
-    opts[:spec]
-    |> Runner.run(verify_runner_opts(opts, context))
-    |> verify_result()
+    with {:ok, result} <- Runner.run(opts[:spec], verify_runner_opts(opts, context)),
+         :ok <- replay_verify_traces(opts, result) do
+      verify_result({:ok, result})
+    else
+      {:error, reason} -> {:error, reason}
+    end
   end
 
   def run_quint(mode, opts, context) do
@@ -62,19 +65,44 @@ defmodule QuintConnect.Case do
   end
 
   defp verify_runner_opts(opts, context) do
+    write_itf = Keyword.get(opts, :write_itf, Keyword.has_key?(opts, :driver))
+
     [
       mode: :verify,
       config: config(:verify, opts),
-      cwd: Keyword.get(opts, :cwd, context[:cwd] || File.cwd!())
+      cwd: Keyword.get(opts, :cwd, context[:cwd] || File.cwd!()),
+      write_itf: write_itf
     ]
+  end
+
+  defp replay_verify_traces(opts, result) do
+    case Keyword.fetch(opts, :driver) do
+      :error -> :ok
+      {:ok, driver} -> replay_verify_itf(driver, result, opts)
+    end
+  end
+
+  defp replay_verify_itf(_driver, %{itf_paths: []}, _opts), do: :ok
+
+  defp replay_verify_itf(driver, result, opts) do
+    with {:ok, %{traces: traces}} <- traces_from_paths(result.itf_paths, nil),
+         {:ok, mbt_traces} <- mbt_only(traces),
+         :ok <- replay_all(driver, mbt_traces, opts) do
+      :ok
+    end
+  end
+
+  defp mbt_only(traces) do
+    case Enum.filter(traces, &Trace.mbt?/1) do
+      [] -> {:ok, []}
+      mbt -> {:ok, mbt}
+    end
   end
 
   defp verify_result({:ok, %{exit_status: 0}}), do: :ok
 
   defp verify_result({:ok, result}),
     do: {:error, {:quint_failed, result.exit_status, result.stdout}}
-
-  defp verify_result({:error, reason}), do: {:error, reason}
 
   defp fetch_driver(opts), do: opts |> Keyword.fetch(:driver) |> map_fetch_error(:missing_driver)
 
@@ -143,6 +171,8 @@ defmodule QuintConnect.Case do
 
   defp collect_trace({:ok, trace}, {:ok, acc}), do: {:cont, {:ok, [trace | acc]}}
   defp collect_trace({:error, reason}, _acc), do: {:halt, {:error, reason}}
+
+  defp replay_all(_driver, [], _opts), do: :ok
 
   defp replay_all(driver, traces, opts) do
     traces

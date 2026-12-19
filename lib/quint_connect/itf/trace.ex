@@ -28,6 +28,17 @@ defmodule QuintConnect.ITF.Trace do
   end
 
   @doc """
+  Returns `true` when the trace includes Quint MBT metadata (`mbt::actionTaken`).
+  """
+  @spec mbt?(t()) :: boolean()
+  def mbt?(%__MODULE__{vars: vars}) when is_list(vars), do: "mbt::actionTaken" in vars
+
+  def mbt?(%__MODULE__{states: [state | _]}) when is_map(state),
+    do: Map.has_key?(state, "mbt::actionTaken")
+
+  def mbt?(_trace), do: false
+
+  @doc """
   Decode ITF JSON file.
   """
   @spec from_file(Path.t()) :: {:ok, t()} | {:error, term()}

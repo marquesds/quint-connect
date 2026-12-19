@@ -4,12 +4,14 @@ Thank you for helping improve `quint_connect`.
 
 ## Development Setup
 
-Install Elixir 1.19+, Erlang/OTP 28+, and the Quint CLI:
+Install Elixir 1.19+, Erlang/OTP 28+, and the Quint CLI (latest `@informalsystems/quint` recommended; observation and Veil flags need 0.34+):
 
 ```bash
 npm install --global @informalsystems/quint
 mix deps.get
 ```
+
+Veil-backed integration tests skip themselves when `quint verify --help` does not list `--mbt` yet.
 
 Run the standard checks before opening a pull request:
 

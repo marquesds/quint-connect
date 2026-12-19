@@ -20,17 +20,25 @@ defmodule QuintConnect.Config do
     :apalache_version,
     :server_endpoint,
     :test_name,
+    :proofs,
+    :synthesize_invariant,
     state_path: [],
     nondet_path: [],
     invariants: [],
     witnesses: [],
     hide: [],
+    observations: [],
+    state_constraints: [],
     verbosity: nil,
     seed: nil,
     n_traces: 100,
     init_action: "init",
     step_action: "step",
     random_transitions: false,
+    no_invariant: false,
+    search_observations: false,
+    trust_smt: false,
+    symbolic: false,
     mbt: true,
     quint_executable: "quint"
   ]
@@ -54,14 +62,22 @@ defmodule QuintConnect.Config do
           tlc_config: String.t() | nil,
           apalache_version: String.t() | nil,
           server_endpoint: String.t() | nil,
+          proofs: String.t() | nil,
+          synthesize_invariant: String.t() | nil,
           invariants: [String.t()],
           witnesses: [String.t()],
           hide: [String.t()],
+          observations: [String.t()],
+          state_constraints: [String.t()],
           test_name: String.t() | nil,
           init_action: String.t(),
           step_action: String.t(),
           backend: String.t() | nil,
           random_transitions: boolean(),
+          no_invariant: boolean(),
+          search_observations: boolean(),
+          trust_smt: boolean(),
+          symbolic: boolean(),
           mbt: boolean(),
           quint_executable: String.t()
         }
@@ -96,15 +112,9 @@ defmodule QuintConnect.Config do
   @doc false
   @spec validate(t()) :: {:ok, t()} | {:error, term()}
   def validate(%__MODULE__{} = config) do
-    cond do
-      config.n_traces < 1 -> {:error, {:invalid_config, :n_traces}}
-      invalid_positive?(config.n_threads) -> {:error, {:invalid_config, :n_threads}}
-      invalid_path?(config.state_path) -> {:error, {:invalid_config, :state_path}}
-      invalid_path?(config.nondet_path) -> {:error, {:invalid_config, :nondet_path}}
-      invalid_string_list?(config.invariants) -> {:error, {:invalid_config, :invariants}}
-      invalid_string_list?(config.witnesses) -> {:error, {:invalid_config, :witnesses}}
-      invalid_string_list?(config.hide) -> {:error, {:invalid_config, :hide}}
-      true -> {:ok, config}
+    case QuintConnect.Config.Validation.check(config) do
+      :ok -> {:ok, config}
+      error -> error
     end
   end
 
@@ -121,14 +131,20 @@ defmodule QuintConnect.Config do
 
   def ensure_seed(%__MODULE__{} = config), do: config
 
+  @doc false
+  @spec write_verify_itf?(t(), keyword()) :: boolean()
+  def write_verify_itf?(%__MODULE__{} = config, runner_opts) do
+    Keyword.get(runner_opts, :write_itf, false) or
+      (config.backend == "veil" and config.mbt and veil_verify_mbt_available?(config))
+  end
+
+  defp veil_verify_mbt_available?(%__MODULE__{} = config) do
+    QuintConnect.QuintCLI.Capabilities.flag?(config.quint_executable, :verify, "--mbt")
+  end
+
   defp put_opt({key, value}, config) when is_atom(key) do
     if Map.has_key?(config, key), do: Map.put(config, key, value), else: config
   end
 
-  defp invalid_path?(path), do: not is_list(path) or Enum.any?(path, &not_binary?/1)
-  defp invalid_string_list?(values), do: not is_list(values) or Enum.any?(values, &not_binary?/1)
-  defp invalid_positive?(nil), do: false
-  defp invalid_positive?(value), do: not is_integer(value) or value < 1
-  defp not_binary?(value), do: not is_binary(value)
   defp random_seed, do: "0x" <> Base.encode16(:crypto.strong_rand_bytes(4), case: :lower)
 end
