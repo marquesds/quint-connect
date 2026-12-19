@@ -61,7 +61,8 @@ defmodule QuintConnect.VerifyTest do
         invariant: "safe",
         observations: ["seen"],
         state_constraints: ["StateOK"],
-        mbt: true
+        mbt: true,
+        quint_executable: fake_help!("  --backend veil\n  --mbt\n")
       }
 
       argv = QuintCLI.argv("spec.qnt", "verify.itf.json", config, mode: :verify)
@@ -72,6 +73,18 @@ defmodule QuintConnect.VerifyTest do
       assert ["--state-constraints", "StateOK"] |> Enum.all?(&(&1 in argv))
       assert ["--out-itf", "verify.itf.json"] |> Enum.all?(&(&1 in argv))
       assert "--mbt" in argv
+    end
+
+    test "omits verify mbt when CLI help lacks --mbt" do
+      config = %Config{
+        backend: "veil",
+        mbt: true,
+        invariant: "safe",
+        quint_executable: fake_help!("  --backend veil\n")
+      }
+
+      argv = QuintCLI.argv("spec.qnt", nil, config, mode: :verify)
+      refute "--mbt" in argv
     end
 
     test "omits verify mbt for non-veil backends" do
@@ -124,6 +137,13 @@ defmodule QuintConnect.VerifyTest do
 
     def init(_opts), do: {:ok, nil}
     def step(_state, _step), do: {:ok, nil}
+  end
+
+  defp fake_help!(help) do
+    path = Path.join(System.tmp_dir!(), "fake_help_#{System.unique_integer([:positive])}.sh")
+    File.write!(path, "#!/bin/sh\ncat <<'EOF'\n#{help}EOF\n")
+    File.chmod!(path, 0o755)
+    path
   end
 
   defp fake_quint!(status) do

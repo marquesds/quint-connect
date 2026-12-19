@@ -5,7 +5,7 @@ defmodule QuintConnect.QuintCLI do
   """
 
   alias QuintConnect.Config
-  alias QuintConnect.QuintCLI.{Helpers, RunArgs, VerifyArgs}
+  alias QuintConnect.QuintCLI.{Capabilities, Helpers, RunArgs, VerifyArgs}
 
   import Helpers
 
@@ -49,5 +49,18 @@ defmodule QuintConnect.QuintCLI do
   end
 
   defp mode_args(:run, out_itf_path, config), do: RunArgs.build(out_itf_path, config)
-  defp mode_args(:verify, out_itf_path, config), do: VerifyArgs.build(out_itf_path, config)
+
+  defp mode_args(:verify, out_itf_path, config) do
+    out_itf_path
+    |> VerifyArgs.build(config)
+    |> drop_unsupported_verify_mbt(config)
+  end
+
+  defp drop_unsupported_verify_mbt(argv, config) do
+    if drop_verify_mbt?(argv, config), do: List.delete(argv, "--mbt"), else: argv
+  end
+
+  defp drop_verify_mbt?(argv, config) do
+    "--mbt" in argv and not Capabilities.flag?(config.quint_executable, :verify, "--mbt")
+  end
 end

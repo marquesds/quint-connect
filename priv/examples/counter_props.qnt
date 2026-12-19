@@ -12,6 +12,6 @@ module counter_props {
 
   action step = inc
 
-  val nonNegative = counter >= 0
-  val reachedTwo = counter >= 2
+  invariant nonNegative = counter >= 0
+  observation reachedTwo = counter >= 2
 }

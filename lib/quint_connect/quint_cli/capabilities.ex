@@ -6,14 +6,18 @@ defmodule QuintConnect.QuintCLI.Capabilities do
   @cache_table :quint_connect_cli_help
 
   @doc """
-  Returns `true` when `executable` `mode --help` output mentions `flag`.
+  Returns `true` when `executable` `mode --help` lists `flag` as a whole token.
   """
   @spec flag?(String.t(), :run | :test | :verify, String.t()) :: boolean()
   def flag?(executable \\ "quint", mode, flag) when is_binary(flag) do
     case help_text(executable, mode) do
-      {:ok, text} -> String.contains?(text, flag)
+      {:ok, text} -> listed?(text, flag)
       _ -> false
     end
+  end
+
+  defp listed?(text, flag) do
+    Regex.match?(~r/(^|[^A-Za-z0-9_-])#{Regex.escape(flag)}([^A-Za-z0-9_-]|$)/, text)
   end
 
   @doc false

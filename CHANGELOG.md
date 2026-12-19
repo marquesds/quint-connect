@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Document Quint version, Java, and Veil `--mbt` requirements, and add a finite Veil example spec.
+- Emit `quint verify --mbt` only when the installed CLI lists that flag.
+- Detect Quint CLI flags as whole help tokens, so `--invariant` does not match `--invariants`.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added

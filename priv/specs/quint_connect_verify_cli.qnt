@@ -48,6 +48,23 @@ module quint_connect_verify_cli {
     argCount' = 19,
   }
 
+  action VerifyVeilNoMbtArgv = all {
+    command' = "verify",
+    backendValue' = "veil",
+    invariantValue' = "safe",
+    hasNoInvariant' = false,
+    observationValue' = "seen",
+    searchObservations' = false,
+    stateConstraintsValue' = "StateOK",
+    proofsPath' = "",
+    trustSmt' = false,
+    synthesizeInvariant' = "",
+    symbolic' = false,
+    hasMbt' = false,
+    outItf' = "verify.itf.json",
+    argCount' = 18,
+  }
+
   action VerifySearchObservationsArgv = all {
     command' = "verify",
     backendValue' = "veil",

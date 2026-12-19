@@ -11,7 +11,7 @@ npm install --global @informalsystems/quint
 mix deps.get
 ```
 
-Veil-backed integration tests skip themselves when `quint verify --help` does not list `--mbt` yet.
+Veil integration tests skip themselves when Veil is not installed, or when `quint verify --help` does not list `--mbt`.
 
 Run the standard checks before opening a pull request:
 

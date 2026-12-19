@@ -33,7 +33,7 @@ defmodule QuintConnect.SelfSpecVerifyTest.VerifyCLIDriver do
 
   def from_implementation(impl), do: {:ok, impl}
 
-  defp argv_for("VerifyVeilArgv") do
+  defp argv_for(action) when action in ["VerifyVeilArgv", "VerifyVeilNoMbtArgv"] do
     config = %Config{
       backend: "veil",
       invariant: "safe",
@@ -119,13 +119,26 @@ defmodule QuintConnect.SelfSpecVerifyTest do
   @driver QuintConnect.SelfSpecVerifyTest.VerifyCLIDriver
 
   @tag :quint
-  quint_run("self-validates veil verify argv",
-    driver: @driver,
-    step_action: "VerifyVeilArgv",
-    max_steps: 1,
-    max_samples: 1,
-    seed: "1"
-  )
+  test "self-validates veil verify argv" do
+    assert :ok = QuintConnect.Case.run_quint(:run, veil_argv_opts())
+  end
+
+  defp veil_argv_opts do
+    [
+      spec: quint_connect_spec(),
+      driver: @driver,
+      step_action: veil_argv_action(),
+      max_steps: 1,
+      max_samples: 1,
+      seed: "1"
+    ]
+  end
+
+  defp veil_argv_action do
+    if QuintConnect.QuintCLI.Capabilities.flag?("quint", :verify, "--mbt"),
+      do: "VerifyVeilArgv",
+      else: "VerifyVeilNoMbtArgv"
+  end
 
   @tag :quint
   quint_run("self-validates search-observations argv",
