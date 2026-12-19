@@ -24,6 +24,13 @@ defmodule QuintConnect.ITFTest do
     assert trace.states == [%{"x" => 123}]
   end
 
+  test "detects MBT metadata in trace vars" do
+    json = ~s({"vars":["x","mbt::actionTaken","mbt::nondetPicks"],"states":[],"loop":null})
+
+    assert {:ok, trace} = Trace.decode(json)
+    assert Trace.mbt?(trace)
+  end
+
   test "loads trace file" do
     path = "test/fixtures/traces/counter.itf.json"
 

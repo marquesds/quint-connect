@@ -17,6 +17,8 @@ module quint_connect_cli {
   var invariantsValue: str
   var witnessesValue: str
   var hideValue: str
+  var hasNoInvariant: bool
+  var observationValue: str
   var argCount: int
 
   action init = all {
@@ -38,6 +40,8 @@ module quint_connect_cli {
     invariantsValue' = "",
     witnessesValue' = "",
     hideValue' = "",
+    hasNoInvariant' = false,
+    observationValue' = "",
     argCount' = 0,
   }
 
@@ -60,6 +64,8 @@ module quint_connect_cli {
     invariantsValue' = "",
     witnessesValue' = "",
     hideValue' = "",
+    hasNoInvariant' = false,
+    observationValue' = "",
     argCount' = 19,
   }
 
@@ -82,6 +88,8 @@ module quint_connect_cli {
     invariantsValue' = "",
     witnessesValue' = "",
     hideValue' = "",
+    hasNoInvariant' = false,
+    observationValue' = "",
     argCount' = 12,
   }
 
@@ -104,7 +112,33 @@ module quint_connect_cli {
     invariantsValue' = "A,B",
     witnessesValue' = "W",
     hideValue' = "secret,tmp",
+    hasNoInvariant' = false,
+    observationValue' = "",
     argCount' = 31,
+  }
+
+  action RunObservationArgv = all {
+    command' = "run",
+    specPath' = "spec.qnt",
+    seedValue' = "1",
+    maxSamples' = 2,
+    nTraces' = 2,
+    outItf' = "run_{seq}.itf.json",
+    hasMbt' = true,
+    verbosity' = "0",
+    initAction' = "init",
+    stepAction' = "step",
+    maxSteps' = 0,
+    matchPattern' = "",
+    backendValue' = "",
+    nThreads' = 0,
+    invariantValue' = "",
+    invariantsValue' = "",
+    witnessesValue' = "",
+    hideValue' = "",
+    hasNoInvariant' = true,
+    observationValue' = "aliceRich",
+    argCount' = 20,
   }
 
   action TestBackendArgv = all {
@@ -126,6 +160,8 @@ module quint_connect_cli {
     invariantsValue' = "",
     witnessesValue' = "",
     hideValue' = "",
+    hasNoInvariant' = false,
+    observationValue' = "",
     argCount' = 14,
   }
 }

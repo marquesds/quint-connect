@@ -122,6 +122,20 @@ defmodule QuintConnect.CLIConfigTest do
 
       assert Enum.slice(argv, -2, 2) == ["--backend", "typescript"]
     end
+
+    test "builds run argv with observation flags" do
+      config = %Config{
+        seed: "1",
+        max_samples: 2,
+        no_invariant: true,
+        observations: ["aliceRich"]
+      }
+
+      argv = QuintCLI.argv("spec.qnt", "run_{seq}.itf.json", config, mode: :run)
+
+      assert "--no-invariant" in argv
+      assert ["--observation", "aliceRich"] |> Enum.all?(&(&1 in argv))
+    end
   end
 
   describe "Runner.run/2" do

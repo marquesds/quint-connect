@@ -15,6 +15,11 @@ defmodule QuintConnect.Runner do
 
   @doc """
   Invokes Quint under a fresh temp directory.
+
+  Options:
+
+    * `:mode` — `:run`, `:test`, or `:verify`
+    * `:write_itf` — for `:verify`, pass `--out-itf` (default `false`)
   """
   @spec run(String.t(), keyword()) :: {:ok, result()} | {:error, term()}
   def run(spec_path, opts \\ []) do
@@ -59,7 +64,7 @@ defmodule QuintConnect.Runner do
   end
 
   defp quint(spec_abs, trace_dir, config, mode, opts) do
-    out_itf = out_itf_path(trace_dir, mode)
+    out_itf = out_itf_path(trace_dir, mode, opts, config)
     argv = QuintCLI.argv(spec_abs, out_itf, config, mode: mode)
     run_command(config.quint_executable, argv, opts, config)
   end
@@ -79,8 +84,17 @@ defmodule QuintConnect.Runner do
   end
 
   defp mode(opts), do: Keyword.get(opts, :mode, :run)
-  defp out_itf_path(_trace_dir, :verify), do: nil
-  defp out_itf_path(trace_dir, mode), do: Path.join(trace_dir, "#{mode}_{seq}.itf.json")
+
+  defp out_itf_path(trace_dir, :verify, opts, config) do
+    if Keyword.get(opts, :write_itf, false) or Config.write_verify_itf?(config, opts) do
+      Path.join(trace_dir, "verify.itf.json")
+    else
+      nil
+    end
+  end
+
+  defp out_itf_path(trace_dir, mode, _opts, _config),
+    do: Path.join(trace_dir, "#{mode}_{seq}.itf.json")
 
   defp result(trace_dir, stdout, exit_status, seed) do
     %{
