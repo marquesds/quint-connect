@@ -29,7 +29,7 @@ defmodule QuintConnect.Case do
     quote do
       test unquote(name), context do
         opts = unquote(opts) |> Keyword.put_new(:spec, @quint_connect_spec)
-        opts = Keyword.put_new(opts, :test_name, unquote(name))
+        opts = Keyword.put_new(opts, :test_name, Keyword.get(opts, :test, unquote(name)))
         assert :ok = QuintConnect.Case.run_quint(:test, opts, context)
       end
     end
@@ -131,7 +131,12 @@ defmodule QuintConnect.Case do
   defp config(:test, opts), do: opts |> put_test_name() |> config_from_opts()
   defp config(_mode, opts), do: config_from_opts(opts)
 
-  defp put_test_name(opts), do: Keyword.put_new(opts, :test_name, Keyword.get(opts, :test))
+  defp put_test_name(opts) do
+    case Keyword.fetch(opts, :test) do
+      {:ok, name} -> Keyword.put(opts, :test_name, name)
+      :error -> opts
+    end
+  end
 
   defp config_from_opts(opts) do
     opts |> Keyword.pop(:config) |> config_with_overrides()

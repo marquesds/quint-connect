@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - `quint_verify` requests `--out-itf` when a driver replays counterexample or observation traces.
+- `quint_test` now passes the `:test` option to `quint test --match` instead of the ExUnit test title. Quint 0.34+ exits with an error when `--match` selects no definitions.
 
 ### Deprecated
 
